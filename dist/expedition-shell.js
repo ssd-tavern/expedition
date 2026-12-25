@@ -1806,6 +1806,7 @@ ${c}story-edit textarea { display: block; width: 100%; resize: none; max-height:
   // ../../_tools/kernel/adapters/genesis.js
   var THOUGHT_TAG_RE = /<(\/?)(?:draft|think|thinking)(?:\s[^<>]*)?>/gi;
   var CONTENT_LINE_RE = /(?:^|\n)[ \t]*<content(?:\s[^<>]*)?>/i;
+  var WRAP_TAG_RE = /^<([^\s<>\/]+)(?:\s[^<>]*)?>([\s\S]*)<\/\1\s*>$/;
   function splitThought(raw, streaming) {
     const s = String(raw);
     const thoughts = [];
@@ -1830,8 +1831,18 @@ ${c}story-edit textarea { display: block; width: 100%; resize: none; max-height:
       const c = tail.match(CONTENT_LINE_RE);
       thoughts.push(c ? tail.slice(0, c.index) : tail);
       if (c) rest += tail.slice(c.index);
-    } else if (streaming && !seen2 && !CONTENT_LINE_RE.test(tail)) {
-      thoughts.push(tail);
+    } else if (!seen2) {
+      const c = tail.match(CONTENT_LINE_RE);
+      if (c) {
+        const lead = tail.slice(0, c.index).trim();
+        if (lead) {
+          const w = lead.match(WRAP_TAG_RE);
+          thoughts.push(w ? w[2] : lead);
+        }
+        rest += tail.slice(c.index);
+      } else if (streaming) {
+        thoughts.push(tail);
+      } else rest += tail;
     } else rest += tail;
     return { thought: thoughts.join("\n\n"), rest };
   }
@@ -1900,7 +1911,7 @@ ${c}story-edit textarea { display: block; width: 100%; resize: none; max-height:
   // src/data.js
   var CARD_TITLE = "富兰克林远征";
   var PANEL_TAG = "【开场介绍】";
-  var CDN_TAG = "5.0.2";
+  var CDN_TAG = "5.0.3";
   var LATIN = "Expedition Latin";
   var SERIF = "'" + LATIN + "', 'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', 'STSong', 'SimSun', Georgia, serif";
   var SERIF_EN = "'" + LATIN + " Caps', " + SERIF;
